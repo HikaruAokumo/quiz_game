@@ -84,8 +84,8 @@
         .question-area {
             background-color: rgba(255, 255, 255, 0.05);
             border-radius: 20px;
-            padding: 30px 20px;
-            min-height: 180px;
+            padding: 20px 15px; /* パディングを縮小して画面内に収まりやすく */
+            min-height: 130px; /* 高さを180pxから130pxにして、コンパクトなスマホでも最適化 */
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -117,11 +117,11 @@
         /* タイムゲージ */
         .timer-container {
             width: 100%;
-            height: 12px;
+            height: 8px; /* 12pxから8pxに縮小 */
             background-color: rgba(255, 255, 255, 0.1);
-            border-radius: 6px;
+            border-radius: 4px;
             overflow: hidden;
-            margin-bottom: 25px;
+            margin-bottom: 15px; /* マージンを25pxから15pxに縮小 */
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
 
@@ -137,7 +137,7 @@
         .answers-area {
             display: flex;
             flex-direction: column;
-            gap: 14px; /* ボタン同士の隙間 */
+            gap: 10px; /* ボタン同士の隙間を14pxから10pxに縮小 */
             margin-bottom: 10px;
         }
 
@@ -145,10 +145,10 @@
             background: rgba(255, 255, 255, 0.08);
             border: 2px solid rgba(255, 255, 255, 0.1);
             color: #ffffff;
-            padding: 16px 20px;
-            font-size: 1.1rem;
+            padding: 12px 16px; /* パディングを16px 20pxから12px 16pxに縮小 */
+            font-size: 1rem; /* フォントサイズを1.1remから1remに縮小 */
             font-weight: bold;
-            border-radius: 16px;
+            border-radius: 12px; /* 角の丸みを16pxから12pxに調整 */
             cursor: pointer;
             text-align: left;
             transition: all 0.2s ease;
@@ -217,12 +217,9 @@
 
         /* スタート・リザルト画面のスタイル */
         .overlay-screen {
-            display: flex;
-            flex-direction: column;
             justify-content: center;
             align-items: center;
             text-align: center;
-            height: 100%;
             padding: 20px;
         }
 
