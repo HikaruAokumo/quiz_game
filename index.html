@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Speed Quiz Game ⚡️</title>
+    <style>
+        /* モバイルファースト・レスポンシブ用の基本リセット */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* テキスト選択を無効にしてアプリ感を出す */
+            -webkit-tap-highlight-color: transparent; /* タップ時の青い影を消す */
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background: linear-gradient(180deg, #120c1f, #1a103c); /* 深い宇宙・ネオンパープル系のグラデーション */
+            color: #ffffff;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* ゲームコンテナ：スマホ画面にぴったりフィットさせる */
+        .game-container {
+            width: 100%;
+            max-width: 480px; /* 一般的なスマートフォンの横幅 */
+            height: 100%;
+            max-height: 850px; /* 縦長画面を美しく見せる制限 */
+            background-color: rgba(26, 21, 44, 0.9);
+            border-radius: 0px; /* デフォルトは全画面 */
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 20px;
+            position: relative;
+        }
+
+        /* PC等、画面が広い場合はカード風に見せる */
+        @media (min-width: 480px) {
+            .game-container {
+                border-radius: 28px;
+                height: 92vh;
+                border: 2px solid rgba(255, 255, 255, 0.1);
+            }
+        }
+
+        /* 画面上部のステータスバー（スコアとライフ） */
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .score-box {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .score-val {
+            color: #00e5ff; /* 鮮やかなシアンブルー */
+            font-family: monospace;
+            font-size: 1.3rem;
+        }
+
+        .lives-box {
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* 問題エリア */
+        .question-area {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px 20px;
+            min-height: 180px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 10px;
+            position: relative;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .question-number {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            font-size: 0.85rem;
+            color: #b388ff; /* 薄いパープル */
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: bold;
+            line-height: 1.6;
+            text-align: center;
+            word-break: break-all;
+        }
+
+        /* タイムゲージ */
+        .timer-container {
+            width: 100%;
+            height: 12px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff1744, #ff9100); /* 赤からオレンジへのグラデーション */
+            border-radius: 6px;
+            transition: width 0.1s linear; /* 滑らかに減らす */
+        }
+
+        /* 回答ボタンエリア */
+        .answers-area {
+            display: flex;
+            flex-direction: column;
+            gap: 14px; /* ボタン同士の隙間 */
+            margin-bottom: 10px;
+        }
+
+        .btn-option {
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            padding: 16px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 16px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        /* タップ・ホバーエフェクト（スマホタップ時に反応） */
+        .btn-option:active {
+            transform: scale(0.98);
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+
+        @media (min-width: 480px) {
+            .btn-option:hover {
+                background-color: rgba(255, 255, 255, 0.15);
+                border-color: rgba(255, 255, 255, 0.3);
+                transform: translateY(-2px);
+            }
+        }
+
+        /* 選択肢のABCプレフィックス */
+        .option-prefix {
+            background-color: rgba(255, 255, 255, 0.15);
+            width: 28px;
+            height: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            margin-right: 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #b388ff;
+            flex-shrink: 0;
+        }
+
+        /* 正解・不正解時のアニメーション用スタイル */
+        .btn-option.correct {
+            background: linear-gradient(135deg, #00e676, #00b0ff) !important;
+            border-color: #00e676 !important;
+            box-shadow: 0 0 20px rgba(0, 230, 118, 0.5) !important;
+            animation: pulse 0.3s ease;
+        }
+
+        .btn-option.incorrect {
+            background: linear-gradient(135deg, #ff1744, #ff5252) !important;
+            border-color: #ff1744 !important;
+            box-shadow: 0 0 20px rgba(255, 23, 68, 0.5) !important;
+            animation: shake 0.4s ease;
+        }
+
+        /* ゲーム画面状態の切り替え制御 */
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* スタート・リザルト画面のスタイル */
+        .overlay-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+            padding: 20px;
+        }
+
+        .app-icon {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+            animation: float 3s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .app-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #00e5ff, #b388ff, #ff1744);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .app-desc {
+            color: #b2ebf2;
+            font-size: 1rem;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .btn-start, .btn-restart {
+            background: linear-gradient(45deg, #00e5ff, #b388ff);
+            color: #120c1f;
+            border: none;
+            padding: 16px 45px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
+            transition: all 0.2s ease;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        .btn-start:active, .btn-restart:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 10px rgba(0, 229, 255, 0.2);
+        }
+
+        .result-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ff1744;
+            margin-bottom: 20px;
+        }
+
+        .result-title.clear {
+            color: #00e676;
+        }
+
+        .final-score-box {
+            font-size: 1.5rem;
+            margin-bottom: 30px;
+        }
+
+        .final-score-val {
+            font-size: 3rem;
+            color: #ffff00;
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            font-family: monospace;
+        }
+
+        /* 各種演出アニメーション */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+
+        <!-- ================= START SCREEN ================= -->
+        <div id="start-screen" class="screen overlay-screen active">
+            <div>
+                <div class="app-icon">⚡️</div>
+                <h1 class="app-title">Speed Quiz</h1>
+                <p class="app-desc">
+                    早く解くほど高得点！<br>
+                    間違えるとライフが減っていくぞ！<br>
+                    全問クリアを目指そう！
+                </p>
+            </div>
+            <button class="btn-start" onclick="startGame()">START GAME</button>
+        </div>
+
+        <!-- ================= GAME PLAY SCREEN ================= -->
+        <div id="game-screen" class="screen">
+            <!-- ヘッダー（スコア＆ライフ） -->
+            <div class="status-header">
+                <div class="score-box">
+                    SCORE: <span id="score-display" class="score-val">0000</span>
+                </div>
+                <div id="lives-display" class="lives-box">
+                    ❤️ ❤️ ❤️
+                </div>
+            </div>
+
+            <!-- 問題文表示エリア -->
+            <div class="question-area">
+                <div id="question-number" class="question-number">Question 1/5</div>
+                <div id="question-text" class="question-text">ここに問題文がちょっとずつ表示されます。</div>
+            </div>
+
+            <!-- タイムゲージ -->
+            <div class="timer-container">
+                <div id="timer-bar" class="timer-bar"></div>
+            </div>
+
+            <!-- 回答（4択）ボタンエリア -->
+            <div id="answers-area" class="answers-area">
+                <!-- JavaScriptで動的に生成されます -->
+            </div>
+        </div>
+
+        <!-- ================= RESULT SCREEN ================= -->
+        <div id="result-screen" class="screen overlay-screen">
+            <div>
+                <div id="result-emoji" class="app-icon">💀</div>
+                <h1 id="result-title" class="result-title">GAME OVER</h1>
+                <div class="final-score-box">
+                    FINAL SCORE
+                    <span id="final-score" class="final-score-val">0</span>
+                </div>
+            </div>
+            <button class="btn-restart" onclick="startGame()">RETRY</button>
+        </div>
+
+    </div>
+
+    <!-- ゲームロジック -->
+    <script>
+        // ==========================================
+        // 📝 クイズデータ（ここを後から編集して簡単に追加・修正できます！）
+        // ==========================================
+        const QUIZ_DATA = [
+            {
+                question: "世界で一番高い山はどれでしょう？",
+                answers: ["富士山", "エベレスト", "キリマンジャロ", "モンブラン"],
+                correct: 1 // 配列の番号（0が富士山、1がエベレスト...）
+            },
+            {
+                question: "次のうち、太陽系で一番太陽に近い惑星は？",
+                answers: ["金星", "地球", "水星", "火星"],
+                correct: 2
+            },
+            {
+                question: "HTMLでWebページに画像を表示させるタグはどれ？",
+                answers: ["<a>", "<img>", "<image>", "<pic>"],
+                correct: 1
+            },
+            {
+                question: "クモの足の数は全部で何本でしょう？",
+                answers: ["6本", "8本", "10本", "12本"],
+                correct: 1
+            },
+            {
+                question: "日本で一番面積が広い都道府県はどこ？",
+                answers: ["東京都", "北海道", "岩手県", "長野県"],
+                correct: 1
+            }
+        ];
+
+        // ==========================================
+        // ⚙️ ゲームシステム変数
+        // ==========================================
+        const LIMIT_TIME = 10; // 各問題の制限時間（秒）
+        const TYPE_SPEED = 50;  // 問題文のタイピング表示速度（ミリ秒/1文字）
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let timerInterval = null;
+        let timeLeft = 0;
+        let isAnswering = false; // 回答中フラグ（ボタンの連打防止）
+        let typewriterTimeout = null;
+
+        // 音の代わりのバイブレーション（スマホ用、対応ブラウザのみ）
+        function triggerVibe(pattern) {
+            if (navigator.vibrate) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        // ==========================================
+        // 🎮 ゲーム進行ロジック
+        // ==========================================
+        
+        // ゲームスタート
+        function startGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 3;
+            isAnswering = false;
+
+            // 画面を切り替える
+            showScreen('game-screen');
+            updateScoreDisplay();
+            updateLivesDisplay();
+            
+            // 最初の問題を表示
+            loadQuestion();
+        }
+
+        // 画面の切り替え用
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        // 問題の読み込み
+        function loadQuestion() {
+            isAnswering = false;
+            const currentQuiz = QUIZ_DATA[currentQuestionIndex];
+            
+            // 問題ヘッダー更新
+            document.getElementById('question-number').textContent = `Question ${currentQuestionIndex + 1}/${QUIZ_DATA.length}`;
+            
+            // 回答選択肢を生成
+            const answersArea = document.getElementById('answers-area');
+            answersArea.innerHTML = '';
+            
+            currentQuiz.answers.forEach((ans, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                
+                // アルファベットのプレフィックス（A, B, C, D...）を付与
+                const prefix = String.fromCharCode(65 + idx); // 65は 'A' のASCIIコード
+                
+                btn.innerHTML = `
+                    <span class="option-prefix">${prefix}</span>
+                    <span>${escapeHTML(ans)}</span>
+                `;
+                
+                // クリック（タップ）イベント
+                btn.onclick = () => selectAnswer(idx);
+                answersArea.appendChild(btn);
+            });
+
+            // タイプライター効果で問題文を少しずつ表示
+            const qTextElement = document.getElementById('question-text');
+            qTextElement.textContent = '';
+            
+            if (typewriterTimeout) clearTimeout(typewriterTimeout);
+            
+            let charIndex = 0;
+            const fullText = currentQuiz.question;
+            
+            function typeNextChar() {
+                if (charIndex < fullText.length) {
+                    qTextElement.textContent += fullText.charAt(charIndex);
+                    charIndex++;
+                    typewriterTimeout = setTimeout(typeNextChar, TYPE_SPEED);
+                } else {
+                    // 文字がすべて表示されたら、タイマーをスタートする
+                    startTimer();
+                }
+            }
+            
+            typeNextChar();
+        }
+        // タイマー開始
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timeLeft = LIMIT_TIME;
+            const timerBar = document.getElementById('timer-bar');
+            timerBar.style.width = '100%';
+            
+            const intervalTime = 50; // 0.05秒ごとに滑らかに減らす
+            const step = intervalTime / 1000; // 秒に換算
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= step;
+                if (timeLeft <= 0) {
+                    timeLeft = 0;
+                    clearInterval(timerInterval);
+                    timeOut(); // 時間切れ
+                }
+                
+                // ゲージの長さを反映
+                const percentage = (timeLeft / LIMIT_TIME) * 100;
+                timerBar.style.width = percentage + '%';
+            }, intervalTime);
+        }
+
+        // 回答選択時の処理
+        function selectAnswer(selectedIndex) {
+            if (isAnswering) return; // すでに処理中なら無視
+            isAnswering = true;
+            
+            clearInterval(timerInterval); // タイマーを止める
+            if (typewriterTimeout) clearTimeout(typewriterTimeout); // テキスト演出も止める（未完了だった場合）
+            
+            // 問題文をすべて表示（途中で答えた場合のため）
+            document.getElementById('question-text').textContent = QUIZ_DATA[currentQuestionIndex].question;
+
+            const currentQuiz = QUIZ_DATA[currentQuestionIndex];
+            const optionButtons = document.getElementById('answers-area').children;
+            
+            if (selectedIndex === currentQuiz.correct) {
+                // 【正解！】
+                optionButtons[selectedIndex].classList.add('correct');
+                triggerVibe(40); // 短く振動
+                
+                // スコア計算：残り時間の割合に応じてボーナス (残り時間が多いほど高得点)
+                // 最大100点 ＋ 残り時間に応じた早解きボーナス（最大100点）
+                const timeBonus = Math.round((timeLeft / LIMIT_TIME) * 100);
+                const scoreGained = 100 + timeBonus;
+                score += scoreGained;
+                updateScoreDisplay();
+                
+            } else {
+                // 【不正解...】
+                optionButtons[selectedIndex].classList.add('incorrect');
+                // 正解のボタンを緑色に光らせてあげる
+                optionButtons[currentQuiz.correct].classList.add('correct');
+                triggerVibe([100, 50, 100]); // 失敗振動
+                
+                lives--;
+                updateLivesDisplay();
+            }
+
+            // 少し時間を置いてから次の問題へ（演出を見せるため）
+            setTimeout(() => {
+                if (lives <= 0) {
+                    gameOver(false); // ライフゼロでゲームオーバー
+                } else {
+                    nextQuestion();
+                }
+            }, 1500);
+        }
+
+        // 時間切れ処理
+        function timeOut() {
+            isAnswering = true;
+            if (typewriterTimeout) clearTimeout(typewriterTimeout);
+            document.getElementById('question-text').textContent = QUIZ_DATA[currentQuestionIndex].question;
+
+            const currentQuiz = QUIZ_DATA[currentQuestionIndex];
+            const optionButtons = document.getElementById('answers-area').children;
+            
+            // 正解のボタンだけを教えてあげる
+            optionButtons[currentQuiz.correct].classList.add('correct');
+            triggerVibe([200]); // 長い振動
+            
+            lives--;
+            updateLivesDisplay();
+
+            setTimeout(() => {
+                if (lives <= 0) {
+                    gameOver(false);
+                } else {
+                    nextQuestion();
+                }
+            }, 1800);
+        }
+
+        // 次の問題、またはクリア画面へ
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < QUIZ_DATA.length) {
+                loadQuestion();
+            } else {
+                gameOver(true); // 全問正解クリア！
+            }
+        }
+
+        // スコア表示の更新
+        function updateScoreDisplay() {
+            const scoreStr = String(score).padStart(4, '0');
+            document.getElementById('score-display').textContent = scoreStr;
+        }
+
+        // ライフ表示の更新
+        function updateLivesDisplay() {
+            const container = document.getElementById('lives-display');
+            container.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                if (i < lives) {
+                    container.innerHTML += '❤️ ';
+                } else {
+                    container.innerHTML += '🖤 ';
+                }
+            }
+        }
+
+        // ゲームオーバー・ゲームクリア
+        function gameOver(isClear) {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            const resultEmoji = document.getElementById('result-emoji');
+            const resultTitle = document.getElementById('result-title');
+            const finalScore = document.getElementById('final-score');
+            
+            if (isClear) {
+                resultEmoji.textContent = '👑';
+                resultEmoji.style.animation = 'float 2s infinite ease-in-out';
+                resultTitle.textContent = 'CONGRATULATIONS!';
+                resultTitle.className = 'result-title clear';
+            } else {
+                resultEmoji.textContent = '💀';
+                resultEmoji.style.animation = 'none';
+                resultTitle.textContent = 'GAME OVER';
+                resultTitle.className = 'result-title';
+            }
+            
+            finalScore.textContent = score;
+            showScreen('result-screen');
+        }
+
+        // HTMLエスケープ処理（セキュリティ対策）
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+
+</html>
